@@ -5,6 +5,7 @@ import { ArrowLeft, CircleCheck } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
 import { CancelBookingButton } from "@/components/bookings/cancel-booking-button";
+import { ChangeFlightPanel } from "@/components/flights/change-flight-panel";
 import { ETicketButton } from "@/components/flights/e-ticket-button";
 import { SeatPicker } from "@/components/flights/seat-picker";
 import { Barcode, FlightPass } from "@/components/flights/flight-pass";
@@ -42,7 +43,8 @@ type Booking = Schema<"FlightBookingViewDto">;
 /**
  * One flight booking of the logged-in traveller: pay it while it is held
  * (PAY-01, PAY-02), the confirmation with reference and e-ticket (FLT-23),
- * seats (FLT-28), flights, passengers and price (FLT-21).
+ * seats (FLT-28), changing the flight (FLT-27), flights, passengers and
+ * price (FLT-21).
  */
 export default async function FlightBookingPage({
   params,
@@ -68,6 +70,10 @@ export default async function FlightBookingPage({
   const seatsOpen =
     pending || booking.status === "Confirmed" || booking.status === "Completed";
   const out = booking.segments[0];
+  const flightsKey = `${booking.segments.map((s) => s.flightId).join()}-${booking.totalAmount}`;
+  // FLT-27: the backend changes a Confirmed booking before it departs.
+  const changeable =
+    booking.status === "Confirmed" && !!out && notDeparted(out.departure.utc);
   const searchAgain = out
     ? `/flights?${new URLSearchParams({
         from: out.from,
@@ -159,7 +165,15 @@ export default async function FlightBookingPage({
             </Alert>
           )}
 
-          {seatsOpen && <SeatPicker bookingId={booking._id} />}
+          {/* The flights key remounts both once a change is applied
+              (FLT-27), so they start again from the new flights. */}
+          {seatsOpen && (
+            <SeatPicker key={`seats-${flightsKey}`} bookingId={booking._id} />
+          )}
+
+          {changeable && (
+            <ChangeFlightPanel key={`change-${flightsKey}`} booking={booking} />
+          )}
         </div>
 
         <aside className="grid gap-6">
@@ -220,6 +234,10 @@ export default async function FlightBookingPage({
       </div>
     </div>
   );
+}
+
+function notDeparted(utc: string): boolean {
+  return Date.parse(utc) > Date.now();
 }
 
 /**

@@ -1091,7 +1091,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * The change of your booking waiting for payment (FLT-27)
+         * @description Your own booking: the change made with PATCH that still waits for its fare difference (status PendingPayment, hold not ended), so the payment can be shown again after a reload. pending is null when there is none.
+         */
+        get: operations["FlightChangeController_pending"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4122,6 +4126,119 @@ export interface components {
             /** @description Newest first */
             data: components["schemas"]["FlightBookingRowDto"][];
             meta: components["schemas"]["PageMetaDto"];
+        };
+        ChangeSegmentDto: {
+            /** @example 6737a1f4c1a2b3c4d5e6f103 */
+            flightId: string;
+            /** @example MS777 */
+            flightNumber: string;
+            /** @example CAI */
+            from: string;
+            /** @example LHR */
+            to: string;
+            /** @example 2026-12-21T08:00:00.000Z */
+            departureAt: string;
+            /** @example 2026-12-21T13:00:00.000Z */
+            arrivalAt: string;
+            /** @example Economy */
+            cabin: string;
+            /**
+             * @description USD cents
+             * @example 60000
+             */
+            subtotal: number;
+        };
+        ChangePayWithBodyDto: {
+            /** @example flight-change */
+            bookingType: string;
+            /** @example 6737c3f4c1a2b3c4d5e6f301 */
+            bookingId: string;
+        };
+        ChangePayWithDto: {
+            /** @example POST */
+            method: string;
+            /** @example /api/payments */
+            path: string;
+            body: components["schemas"]["ChangePayWithBodyDto"];
+        };
+        ChangeRefundDto: {
+            /** @example re_3QabcXYZ */
+            refundId: string;
+            /**
+             * @description USD cents
+             * @example 10000
+             */
+            amount: number;
+            /** @example USD */
+            currency: string;
+            /**
+             * @description Pending, Refunded or Failed
+             * @example Pending
+             */
+            status: string;
+        };
+        FlightChangeViewDto: {
+            /**
+             * @description Pay with this id as bookingId, bookingType flight-change
+             * @example 6737c3f4c1a2b3c4d5e6f301
+             */
+            changeId: string;
+            /** @example 6737b2f4c1a2b3c4d5e6f201 */
+            bookingId: string;
+            /** @example FL-7K2M9Q4X */
+            reference: string | null;
+            /**
+             * @description PendingPayment (a dearer flight, waiting for the difference) or Confirmed (applied)
+             * @example PendingPayment
+             */
+            status: string;
+            /** @description The booking as it is after the change */
+            segments: components["schemas"]["ChangeSegmentDto"][];
+            /**
+             * @example [
+             *       0
+             *     ]
+             */
+            changedSegments: number[];
+            /**
+             * @description USD cents
+             * @example 50000
+             */
+            oldTotal: number;
+            /**
+             * @description USD cents
+             * @example 60000
+             */
+            newTotal: number;
+            /**
+             * @description USD cents: above 0 to pay, below 0 refunded
+             * @example 10000
+             */
+            difference: number;
+            /** @example USD */
+            currency: string;
+            /**
+             * @description PendingPayment only
+             * @example 10000
+             */
+            amountDue?: number;
+            /**
+             * @description PendingPayment only: end of the 10-minute hold
+             * @example 2026-11-19T12:10:00.000Z
+             */
+            expiresAt?: string;
+            payWith?: components["schemas"]["ChangePayWithDto"];
+            /**
+             * @description Confirmed only
+             * @example 2026-11-19T12:00:00.000Z
+             */
+            appliedAt?: string | null;
+            /** @description Confirmed only: the refund of a cheaper fare (null when the fare is the same, or the refund could not start) */
+            refund?: components["schemas"]["ChangeRefundDto"] | null;
+        };
+        PendingFlightChangeDto: {
+            /** @description The change still waiting for its payment, or null */
+            pending: components["schemas"]["FlightChangeViewDto"] | null;
         };
         ChangeFlightDto: {
             /**
@@ -8599,6 +8716,54 @@ export interface operations {
             };
         };
     };
+    FlightChangeController_pending: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingFlightChangeDto"];
+                };
+            };
+            /** @description No session, an expired or revoked access token, or 30 minutes without activity (ACC-06) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description You do not have permission for this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description No such booking, or another user's booking */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     FlightChangeController_change: {
         parameters: {
             query?: never;
@@ -8619,7 +8784,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["FlightChangeViewDto"];
                 };
             };
             /** @description Or Validation failed: another route, a missing or extra returnFlightId, or passengers/bags the new flight does not allow */
