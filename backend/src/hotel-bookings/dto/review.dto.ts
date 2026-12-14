@@ -74,6 +74,13 @@ export class ReviewDto {
   @ApiProperty({ example: '2026-12-09T10:00:00.000Z' }) updatedAt: string;
 }
 
+// HTL-26 (bonus): the hotel's one reply to a review.
+export class ReviewReplyViewDto {
+  @ApiProperty({ example: 'Thank you, we hope to see you again!' })
+  text: string;
+  @ApiProperty({ example: '2026-12-10T09:00:00.000Z' }) createdAt: string;
+}
+
 // One row of a hotel's public review list (HTL-24).
 export class HotelReviewDto {
   @ApiProperty({ example: '6737a1f4c1a2b3c4d5e6f101' }) _id: string;
@@ -81,6 +88,12 @@ export class HotelReviewDto {
   @ApiProperty({ example: 'Great view of the Nile and very helpful staff.' })
   text: string;
   @ApiProperty({ type: ReviewAuthorDto }) author: ReviewAuthorDto;
+  @ApiProperty({
+    type: ReviewReplyViewDto,
+    nullable: true,
+    description: "The hotel's reply (HTL-26), or null before it replies",
+  })
+  reply: ReviewReplyViewDto | null;
   @ApiProperty({ example: '2026-12-09T10:00:00.000Z' }) createdAt: string;
   @ApiProperty({ example: '2026-12-09T10:00:00.000Z' }) updatedAt: string;
 }

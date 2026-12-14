@@ -7,7 +7,6 @@ import {
   CalendarSearch,
   Check,
   MapPin,
-  Star,
 } from "lucide-react";
 
 import { EmptyState } from "@/components/common/empty-state";
@@ -18,6 +17,7 @@ import {
   HotelPhoto,
   StarClass,
 } from "@/components/hotels/hotel-bits";
+import { ReviewCard } from "@/components/hotels/review-card";
 import { RoomPicker } from "@/components/hotels/room-picker";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,6 @@ import { ApiError } from "@/lib/api/errors";
 import { publicApi } from "@/lib/api/server";
 import type { Schema } from "@/lib/api/types";
 import { routeBars } from "@/lib/barcode";
-import { postDate } from "@/lib/blog";
 import { countryOf, loadPlaces, placeName } from "@/lib/hotels/places";
 import {
   amenityLabel,
@@ -411,41 +410,9 @@ export default async function HotelDetailsPage({
         {reviews.length ? (
           <ul className="grid gap-4 md:grid-cols-2">
             {reviews.map((review) => (
-              <li
-                key={review._id}
-                className="grid gap-3 rounded-[20px] border bg-card p-5 text-card-foreground"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <span
-                    className="inline-flex gap-0.5 text-accent"
-                    role="img"
-                    aria-label={`Rated ${review.rating} out of 5`}
-                  >
-                    {Array.from({ length: 5 }, (_, i) => (
-                      <Star
-                        key={i}
-                        aria-hidden
-                        className={`size-4 ${i < review.rating ? "fill-current" : "text-border"}`}
-                      />
-                    ))}
-                  </span>
-                  <time
-                    dateTime={review.createdAt}
-                    className="font-mono text-xs font-semibold text-muted-foreground uppercase"
-                  >
-                    {postDate(review.createdAt)}
-                  </time>
-                </div>
-                <p className="text-pretty">
-                  {review.text || (
-                    <span className="text-muted-foreground">
-                      Rated without a written review.
-                    </span>
-                  )}
-                </p>
-                <p className="text-sm font-semibold text-muted-foreground">
-                  {review.author.name}
-                </p>
+              <li key={review._id}>
+                {/* HTL-26: with the hotel's reply under it, if any. */}
+                <ReviewCard review={review} hotelName={hotel.name} />
               </li>
             ))}
           </ul>

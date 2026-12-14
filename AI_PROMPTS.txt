@@ -2012,3 +2012,14 @@ Pick a city, we'll pack the rest
 How the output was used:
 Claude reproduced it in the browser: the destination postcards showed as you scrolled to them, then blinked out and rose back in once a fifth of the grid was in view, because the rise animation (which starts from invisible) was only added at that moment. The cards now wait hidden once JavaScript runs (they stay readable without it) and the rise starts as the grid's top edge passes the bottom eighth of the screen. Verified with real scrolling and a frame recorder (no card went from visible to hidden); type check, eslint and next build clean. DESIGN.md's postcard motion line updated.
 ================================================
+================================================
+Date: 2026-12-14
+Student: Mohamad Amr Khallaf
+Tool: Claude Code
+Related Requirement: HTL-26
+Prompt:
+no iany bonus done i need to be done in frontend
+(then "Yes, start HTL-26" to the plan, and "load every ui skill that will help including animate")
+How the output was used:
+Claude checked every bonus item against the frontend: HTL-26, BON-02 and FLT-27 had no screen; ITN-28 already had Hasan's PDF button (Claude had first missed it because Git Bash rewrote a "/pdf" search pattern into a path). For HTL-26 it added a Reviews tab for hotel moderators (/moderator/hotel/reviews) listing the hotel's reviews with a reply box under each unanswered one, one reply per review, and showed the hotel's reply under each review on the public hotel page. Both pages now share one review card. The API already returned the reply, but Swagger did not document it, so Claude added it to HotelReviewDto and regenerated the frontend types. Built with the impeccable, animate, choreograph, unslop and UI UX Pro Max skills (the posted reply fades in; nothing else moves). Checked in the browser with TEST data on the shared database (a TEST hotel, moderator, guest and two reviews, all deleted after): posting a reply, a second reply (409), a blank reply (400) and the guest notification. Type check, eslint, prettier, backend build, 1182 backend tests and the impeccable detector clean. Tracker HTL-26 test evidence updated.
+================================================

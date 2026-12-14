@@ -19543,6 +19543,23 @@
           "name"
         ]
       },
+      "ReviewReplyViewDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "example": "Thank you, we hope to see you again!"
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-12-10T09:00:00.000Z"
+          }
+        },
+        "required": [
+          "text",
+          "createdAt"
+        ]
+      },
       "HotelReviewDto": {
         "type": "object",
         "properties": {
@@ -19561,6 +19578,15 @@
           "author": {
             "$ref": "#/components/schemas/ReviewAuthorDto"
           },
+          "reply": {
+            "nullable": true,
+            "description": "The hotel's reply (HTL-26), or null before it replies",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewReplyViewDto"
+              }
+            ]
+          },
           "createdAt": {
             "type": "string",
             "example": "2026-12-09T10:00:00.000Z"
@@ -19575,6 +19601,7 @@
           "rating",
           "text",
           "author",
+          "reply",
           "createdAt",
           "updatedAt"
         ]
