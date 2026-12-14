@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Patch } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch } from '@nestjs/common';
 import {
   ApiCookieAuth,
   ApiOkResponse,
@@ -14,7 +14,11 @@ import {
   UNAUTHENTICATED,
 } from '../common/swagger/api-error.decorator';
 import { AuthUser } from '../common/types/auth-user.type';
-import { ChangeFlightDto } from './dto/change-flight.dto';
+import {
+  ChangeFlightDto,
+  FlightChangeViewDto,
+  PendingFlightChangeDto,
+} from './dto/change-flight.dto';
 import { BOOKING_NOT_FOUND } from './flight-confirmation.service';
 import {
   CHANGE_DEPARTED,
@@ -33,6 +37,33 @@ import {
 export class FlightChangeController {
   constructor(private readonly changes: FlightChangeService) {}
 
+  @Get(':id/change-flight')
+  @ApiParam({ name: 'id', example: '6737b2f4c1a2b3c4d5e6f201' })
+  @ApiOperation({
+    summary: 'The change of your booking waiting for payment (FLT-27)',
+    description:
+      'Your own booking: the change made with PATCH that still waits for ' +
+      'its fare difference (status PendingPayment, hold not ended), so the ' +
+      'payment can be shown again after a reload. pending is null when ' +
+      'there is none.',
+  })
+  @ApiOkResponse({ type: PendingFlightChangeDto })
+  @ApiErrors(
+    UNAUTHENTICATED,
+    {
+      status: 403,
+      message: 'You do not have permission for this action',
+    },
+    {
+      status: 404,
+      message: BOOKING_NOT_FOUND,
+      description: "No such booking, or another user's booking",
+    },
+  )
+  pending(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.changes.pending(user, id);
+  }
+
   @Patch(':id/change-flight')
   @ApiParam({ name: 'id', example: '6737b2f4c1a2b3c4d5e6f201' })
   @ApiOperation({
@@ -48,43 +79,7 @@ export class FlightChangeController {
       'changeId }; Stripe confirming the payment applies it. Seats chosen ' +
       'on a changed flight (FLT-28) are freed. You are notified.',
   })
-  @ApiOkResponse({
-    schema: {
-      example: {
-        changeId: '6737c3f4c1a2b3c4d5e6f301',
-        bookingId: '6737b2f4c1a2b3c4d5e6f201',
-        reference: 'FL-7K2M9Q4X',
-        status: 'PendingPayment',
-        segments: [
-          {
-            flightId: '6737a1f4c1a2b3c4d5e6f103',
-            flightNumber: 'MS777',
-            from: 'CAI',
-            to: 'LHR',
-            departureAt: '2026-12-21T08:00:00.000Z',
-            arrivalAt: '2026-12-21T13:00:00.000Z',
-            cabin: 'Economy',
-            subtotal: 60000,
-          },
-        ],
-        changedSegments: [0],
-        oldTotal: 50000,
-        newTotal: 60000,
-        difference: 10000,
-        currency: 'USD',
-        amountDue: 10000,
-        expiresAt: '2026-11-19T12:10:00.000Z',
-        payWith: {
-          method: 'POST',
-          path: '/api/payments',
-          body: {
-            bookingType: 'flight-change',
-            bookingId: '6737c3f4c1a2b3c4d5e6f301',
-          },
-        },
-      },
-    },
-  })
+  @ApiOkResponse({ type: FlightChangeViewDto })
   @ApiErrors(
     {
       status: 400,

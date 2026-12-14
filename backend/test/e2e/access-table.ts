@@ -79,6 +79,7 @@ export const ACCESS: Record<string, Access> = {
   'GET /api/flight-bookings': 'user',
   'GET /api/flight-bookings/:id': 'user',
   'GET /api/flight-bookings/:id/cancellation': 'user',
+  'GET /api/flight-bookings/:id/change-flight': 'user',
   'GET /api/flight-bookings/:id/e-ticket': 'user',
   'GET /api/flight-bookings/:id/seats': 'user',
   'GET /api/hotel-bookings': 'user',

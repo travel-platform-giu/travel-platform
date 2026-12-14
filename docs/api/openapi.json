@@ -6368,6 +6368,90 @@
       }
     },
     "/api/flight-bookings/{id}/change-flight": {
+      "get": {
+        "operationId": "FlightChangeController_pending",
+        "summary": "The change of your booking waiting for payment (FLT-27)",
+        "description": "Your own booking: the change made with PATCH that still waits for its fare difference (status PendingPayment, hold not ended), so the payment can be shown again after a reload. pending is null when there is none.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "6737b2f4c1a2b3c4d5e6f201",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingFlightChangeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, an expired or revoked access token, or 30 minutes without activity (ACC-06)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "statusCode": 401,
+                    "error": "Unauthorized",
+                    "message": "Authentication required",
+                    "path": "/api/...",
+                    "timestamp": "2026-11-08T10:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You do not have permission for this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "statusCode": 403,
+                    "error": "Forbidden",
+                    "message": "You do not have permission for this action",
+                    "path": "/api/...",
+                    "timestamp": "2026-11-08T10:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such booking, or another user's booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "statusCode": 404,
+                    "error": "Not Found",
+                    "message": "Booking not found",
+                    "path": "/api/...",
+                    "timestamp": "2026-11-08T10:00:00.000Z"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Flight Bookings"
+        ],
+        "security": [
+          {
+            "access_token": []
+          }
+        ]
+      },
       "patch": {
         "operationId": "FlightChangeController_change",
         "summary": "Move your booking to another flight or date (FLT-27)",
@@ -6399,41 +6483,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "example": {
-                    "changeId": "6737c3f4c1a2b3c4d5e6f301",
-                    "bookingId": "6737b2f4c1a2b3c4d5e6f201",
-                    "reference": "FL-7K2M9Q4X",
-                    "status": "PendingPayment",
-                    "segments": [
-                      {
-                        "flightId": "6737a1f4c1a2b3c4d5e6f103",
-                        "flightNumber": "MS777",
-                        "from": "CAI",
-                        "to": "LHR",
-                        "departureAt": "2026-12-21T08:00:00.000Z",
-                        "arrivalAt": "2026-12-21T13:00:00.000Z",
-                        "cabin": "Economy",
-                        "subtotal": 60000
-                      }
-                    ],
-                    "changedSegments": [
-                      0
-                    ],
-                    "oldTotal": 50000,
-                    "newTotal": 60000,
-                    "difference": 10000,
-                    "currency": "USD",
-                    "amountDue": 10000,
-                    "expiresAt": "2026-11-19T12:10:00.000Z",
-                    "payWith": {
-                      "method": "POST",
-                      "path": "/api/payments",
-                      "body": {
-                        "bookingType": "flight-change",
-                        "bookingId": "6737c3f4c1a2b3c4d5e6f301"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/FlightChangeViewDto"
                 }
               }
             }
@@ -20748,6 +20798,237 @@
           "seats",
           "data",
           "meta"
+        ]
+      },
+      "ChangeSegmentDto": {
+        "type": "object",
+        "properties": {
+          "flightId": {
+            "type": "string",
+            "example": "6737a1f4c1a2b3c4d5e6f103"
+          },
+          "flightNumber": {
+            "type": "string",
+            "example": "MS777"
+          },
+          "from": {
+            "type": "string",
+            "example": "CAI"
+          },
+          "to": {
+            "type": "string",
+            "example": "LHR"
+          },
+          "departureAt": {
+            "type": "string",
+            "example": "2026-12-21T08:00:00.000Z"
+          },
+          "arrivalAt": {
+            "type": "string",
+            "example": "2026-12-21T13:00:00.000Z"
+          },
+          "cabin": {
+            "type": "string",
+            "example": "Economy"
+          },
+          "subtotal": {
+            "type": "number",
+            "example": 60000,
+            "description": "USD cents"
+          }
+        },
+        "required": [
+          "flightId",
+          "flightNumber",
+          "from",
+          "to",
+          "departureAt",
+          "arrivalAt",
+          "cabin",
+          "subtotal"
+        ]
+      },
+      "ChangePayWithBodyDto": {
+        "type": "object",
+        "properties": {
+          "bookingType": {
+            "type": "string",
+            "example": "flight-change"
+          },
+          "bookingId": {
+            "type": "string",
+            "example": "6737c3f4c1a2b3c4d5e6f301"
+          }
+        },
+        "required": [
+          "bookingType",
+          "bookingId"
+        ]
+      },
+      "ChangePayWithDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "example": "POST"
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/payments"
+          },
+          "body": {
+            "$ref": "#/components/schemas/ChangePayWithBodyDto"
+          }
+        },
+        "required": [
+          "method",
+          "path",
+          "body"
+        ]
+      },
+      "ChangeRefundDto": {
+        "type": "object",
+        "properties": {
+          "refundId": {
+            "type": "string",
+            "example": "re_3QabcXYZ"
+          },
+          "amount": {
+            "type": "number",
+            "example": 10000,
+            "description": "USD cents"
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "status": {
+            "type": "string",
+            "example": "Pending",
+            "description": "Pending, Refunded or Failed"
+          }
+        },
+        "required": [
+          "refundId",
+          "amount",
+          "currency",
+          "status"
+        ]
+      },
+      "FlightChangeViewDto": {
+        "type": "object",
+        "properties": {
+          "changeId": {
+            "type": "string",
+            "example": "6737c3f4c1a2b3c4d5e6f301",
+            "description": "Pay with this id as bookingId, bookingType flight-change"
+          },
+          "bookingId": {
+            "type": "string",
+            "example": "6737b2f4c1a2b3c4d5e6f201"
+          },
+          "reference": {
+            "type": "string",
+            "example": "FL-7K2M9Q4X",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "example": "PendingPayment",
+            "description": "PendingPayment (a dearer flight, waiting for the difference) or Confirmed (applied)"
+          },
+          "segments": {
+            "description": "The booking as it is after the change",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangeSegmentDto"
+            }
+          },
+          "changedSegments": {
+            "example": [
+              0
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "oldTotal": {
+            "type": "number",
+            "example": 50000,
+            "description": "USD cents"
+          },
+          "newTotal": {
+            "type": "number",
+            "example": 60000,
+            "description": "USD cents"
+          },
+          "difference": {
+            "type": "number",
+            "example": 10000,
+            "description": "USD cents: above 0 to pay, below 0 refunded"
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "amountDue": {
+            "type": "number",
+            "example": 10000,
+            "description": "PendingPayment only"
+          },
+          "expiresAt": {
+            "type": "string",
+            "example": "2026-11-19T12:10:00.000Z",
+            "description": "PendingPayment only: end of the 10-minute hold"
+          },
+          "payWith": {
+            "$ref": "#/components/schemas/ChangePayWithDto"
+          },
+          "appliedAt": {
+            "type": "string",
+            "example": "2026-11-19T12:00:00.000Z",
+            "nullable": true,
+            "description": "Confirmed only"
+          },
+          "refund": {
+            "nullable": true,
+            "description": "Confirmed only: the refund of a cheaper fare (null when the fare is the same, or the refund could not start)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChangeRefundDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "changeId",
+          "bookingId",
+          "reference",
+          "status",
+          "segments",
+          "changedSegments",
+          "oldTotal",
+          "newTotal",
+          "difference",
+          "currency"
+        ]
+      },
+      "PendingFlightChangeDto": {
+        "type": "object",
+        "properties": {
+          "pending": {
+            "nullable": true,
+            "description": "The change still waiting for its payment, or null",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FlightChangeViewDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "pending"
         ]
       },
       "ChangeFlightDto": {
