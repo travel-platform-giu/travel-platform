@@ -2023,3 +2023,14 @@ no iany bonus done i need to be done in frontend
 How the output was used:
 Claude checked every bonus item against the frontend: HTL-26, BON-02 and FLT-27 had no screen; ITN-28 already had Hasan's PDF button (Claude had first missed it because Git Bash rewrote a "/pdf" search pattern into a path). For HTL-26 it added a Reviews tab for hotel moderators (/moderator/hotel/reviews) listing the hotel's reviews with a reply box under each unanswered one, one reply per review, and showed the hotel's reply under each review on the public hotel page. Both pages now share one review card. The API already returned the reply, but Swagger did not document it, so Claude added it to HotelReviewDto and regenerated the frontend types. Built with the impeccable, animate, choreograph, unslop and UI UX Pro Max skills (the posted reply fades in; nothing else moves). Checked in the browser with TEST data on the shared database (a TEST hotel, moderator, guest and two reviews, all deleted after): posting a reply, a second reply (409), a blank reply (400) and the guest notification. Type check, eslint, prettier, backend build, 1182 backend tests and the impeccable detector clean. Tracker HTL-26 test evidence updated.
 ================================================
+================================================
+Date: 2026-12-15
+Student: Mohamad Amr Khallaf
+Tool: Claude Code
+Related Requirement: BON-02
+Prompt:
+yes
+(to "Should I start BON-02 now?", continuing "no iany bonus done i need to be done in frontend")
+How the output was used:
+Claude gave the BON-02 favourites bonus a frontend on top of the existing /api/favourites routes: a Save button (bookmark, pressed state "Saved") on the hotel page and on a shared trip's teal header, which a guest sees as "Log in to save" and returns to the page after login; and a Saved page (/my/saved, linked from the user menu) listing saved hotels and trips newest first, 10 a page, as small tickets with a teal code stub (airport code for a hotel, country codes for a trip) and Remove. Items that are no longer available stay listed with a muted stub so they can be removed. After a first look in the browser Claude replaced the hotel stub (the fallback photo was crowded at that size) and enlarged the trip code so both read alike. Checked in the browser with TEST data on the shared database (two TEST users, a TEST hotel, a closed TEST hotel and a public TEST trip, all deleted after): save, reload keeps the state, un-save, remove, the empty state, saving twice (409) and a missing hotel (404), at desktop and phone widths and in dark mode. Type check, eslint, prettier and the impeccable detector clean; no backend change. Tracker BON-02 test evidence updated.
+================================================
