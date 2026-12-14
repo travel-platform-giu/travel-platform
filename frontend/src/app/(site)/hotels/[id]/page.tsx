@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { EmptyState } from "@/components/common/empty-state";
+import { SaveButton } from "@/components/favourites/save-button";
 import { FormField } from "@/components/common/form-field";
 import { Pagination } from "@/components/common/pagination";
 import {
@@ -152,11 +153,15 @@ export default async function HotelDetailsPage({
 
   return (
     <div className="space-y-8">
-      <Button variant="ghost" size="sm" asChild className="-ml-2">
-        <Link href={backHref}>
-          <ArrowLeft /> Hotels in {city}
-        </Link>
-      </Button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Button variant="ghost" size="sm" asChild className="-ml-2">
+          <Link href={backHref}>
+            <ArrowLeft /> Hotels in {city}
+          </Link>
+        </Button>
+        {/* BON-02: keep this hotel in my favourites. */}
+        <SaveButton type="hotel" targetId={hotel._id} />
+      </div>
 
       {/* The hotel as a pass: photo, name and the house rules on the paper,
           the price on the stub. */}
