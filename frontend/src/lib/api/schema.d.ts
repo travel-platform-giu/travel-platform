@@ -3611,6 +3611,12 @@ export interface components {
              */
             name: string;
         };
+        ReviewReplyViewDto: {
+            /** @example Thank you, we hope to see you again! */
+            text: string;
+            /** @example 2026-12-10T09:00:00.000Z */
+            createdAt: string;
+        };
         HotelReviewDto: {
             /** @example 6737a1f4c1a2b3c4d5e6f101 */
             _id: string;
@@ -3619,6 +3625,8 @@ export interface components {
             /** @example Great view of the Nile and very helpful staff. */
             text: string;
             author: components["schemas"]["ReviewAuthorDto"];
+            /** @description The hotel's reply (HTL-26), or null before it replies */
+            reply: components["schemas"]["ReviewReplyViewDto"] | null;
             /** @example 2026-12-09T10:00:00.000Z */
             createdAt: string;
             /** @example 2026-12-09T10:00:00.000Z */

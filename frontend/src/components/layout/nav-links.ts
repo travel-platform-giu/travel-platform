@@ -23,6 +23,7 @@ export function mainNav(role: Role | null): NavLink[] {
         { href: "/moderator/hotel", label: "My hotel" },
         { href: "/moderator/hotel/rooms", label: "Rooms" },
         { href: "/moderator/hotel/bookings", label: "Bookings" },
+        { href: "/moderator/hotel/reviews", label: "Reviews" },
       ];
     default:
       return [
