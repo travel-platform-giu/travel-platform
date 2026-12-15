@@ -3,11 +3,21 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Eye, FileDown, Globe, Lock, Pencil, Trash2 } from "lucide-react";
+import {
+  Eye,
+  FileDown,
+  Globe,
+  Loader2,
+  Lock,
+  Pencil,
+  Trash2,
+} from "lucide-react";
+import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { Button } from "@/components/ui/button";
-import { api, unwrap } from "@/lib/api/client";
+import { api, errorMessage, unwrap } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
 
 import { Reveal } from "./reveal";
@@ -102,11 +112,7 @@ export function TripActions({
         >
           <Pencil /> Edit details
         </Button>
-        <Button variant="outline" size="sm" asChild>
-          <a href={`/api/itineraries/${trip._id}/pdf`} download>
-            <FileDown /> PDF
-          </a>
-        </Button>
+        <PdfButton tripId={trip._id} />
         <ConfirmDialog
           title="Delete this trip?"
           description="Every day, activity and budget entry goes with it. Bookings stay booked. This cannot be undone."
@@ -144,5 +150,47 @@ export function TripActions({
         </div>
       </Reveal>
     </div>
+  );
+}
+
+/**
+ * ITN-28: downloads the trip as a PDF. Fetched with the API client, like the
+ * e-ticket (FLT-23), so an access token that expired while the page was open
+ * is renewed first; a plain link would save the 401 error instead.
+ */
+function PdfButton({ tripId }: { tripId: string }) {
+  const [pending, setPending] = useState(false);
+
+  async function download() {
+    setPending(true);
+    try {
+      const { data, error, response } = await api.GET(
+        "/api/itineraries/{id}/pdf",
+        { params: { path: { id: tripId } }, parseAs: "blob" },
+      );
+      if (!response.ok || !data) throw new ApiError(response.status, error);
+      // The backend names it after the trip: itinerary-<title>.pdf.
+      const name =
+        response.headers
+          .get("content-disposition")
+          ?.match(/filename="?([^";]+)"?/)?.[1] ?? "itinerary.pdf";
+      const url = URL.createObjectURL(data as Blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Button variant="outline" size="sm" onClick={download} disabled={pending}>
+      {pending ? <Loader2 className="animate-spin" /> : <FileDown />}
+      PDF
+    </Button>
   );
 }
