@@ -218,4 +218,31 @@ describe('Test plan Part 20: uploaded files', () => {
     // Refused uploads removed their files: only the stored ones were added.
     expect((await filesIn()) - before).toBe(stored.length);
   });
+
+  it('an image is still served after the server loses its disk, and not after it is deleted [partial: GEN-08]', async () => {
+    const U = await traveler(t, 'TEST Upload Restart');
+    const post = await U.agent
+      .post('/api/posts')
+      .send({
+        title: 'TEST Restart pic',
+        body: 'TEST body',
+        tags: ['restart'],
+        status: 'Published',
+      })
+      .expect(201);
+    const pid = idOf(post.body);
+    await U.agent
+      .post(`/api/posts/${pid}/images`)
+      .attach('images', PNG, 'kept.png')
+      .expect(201);
+    const [url] = (await U.agent.get(`/api/posts/${pid}`)).body
+      .images as string[];
+    const dir = (t.app.get(UploadsService) as any).dir as string;
+    await fs.rm(dir, { recursive: true, force: true });
+    const served = await get(url);
+    expect(served.status).toBe(200);
+    expect(served.headers['content-type']).toBe('image/png');
+    await t.app.get(UploadsService).remove(url);
+    expect((await get(url)).status).toBe(404);
+  });
 });

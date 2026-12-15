@@ -3,6 +3,7 @@ import { promises as fs } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { UploadedImage } from './image-file';
+import { fakeFileModel } from '../../test/uploads-fake';
 import { UploadsService } from './uploads.service';
 
 const PNG_BYTES = Buffer.from([
@@ -20,10 +21,12 @@ const image = (name: string, buffer: Buffer) =>
 describe('UploadsService (GEN-08)', () => {
   let dir: string;
   let service: UploadsService;
+  let files: ReturnType<typeof fakeFileModel>;
 
   beforeEach(async () => {
     dir = await fs.mkdtemp(join(tmpdir(), 'uploads-test-'));
-    service = new UploadsService();
+    files = fakeFileModel();
+    service = new UploadsService(files as any);
     service.dir = dir;
   });
 
@@ -41,6 +44,7 @@ describe('UploadsService (GEN-08)', () => {
     expect(urls[1]).toMatch(/^\/api\/uploads\/[0-9a-f-]{36}\.jpg$/);
     const stored = await fs.readFile(join(dir, urls[0].split('/').pop()!));
     expect(stored.equals(PNG_BYTES)).toBe(true);
+    expect(files.rows.get(urls[0].split('/').pop()!)?.data).toEqual(PNG_BYTES);
   });
 
   it('stores nothing when one file is invalid', async () => {
@@ -51,6 +55,21 @@ describe('UploadsService (GEN-08)', () => {
       ]),
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(fs.readdir(dir)).resolves.toEqual([]);
+    expect(files.rows.size).toBe(0);
+  });
+
+  it('restores an image this server does not have from the database', async () => {
+    const [url] = await service.save([image('a.png', PNG_BYTES)]);
+    const name = url.split('/').pop()!;
+    // A hosted server that restarted starts with an empty disk.
+    await fs.rm(dir, { recursive: true });
+    const paths = await Promise.all([
+      service.pathOf(name),
+      service.pathOf(name),
+    ]);
+    expect(paths).toEqual([join(dir, name), join(dir, name)]);
+    expect((await fs.readFile(paths[0])).equals(PNG_BYTES)).toBe(true);
+    await expect(fs.readdir(dir)).resolves.toEqual([name]);
   });
 
   it('finds a stored file and removes it', async () => {
@@ -58,6 +77,7 @@ describe('UploadsService (GEN-08)', () => {
     const name = url.split('/').pop()!;
     await expect(service.pathOf(name)).resolves.toBe(join(dir, name));
     await service.remove(url);
+    expect(files.rows.size).toBe(0);
     await expect(service.pathOf(name)).rejects.toBeInstanceOf(
       NotFoundException,
     );
@@ -73,6 +93,8 @@ describe('UploadsService (GEN-08)', () => {
       NotFoundException,
     );
     await service.remove('/api/uploads/secret.txt');
+    expect(files.findById).not.toHaveBeenCalled();
+    expect(files.deleteOne).not.toHaveBeenCalled();
     await expect(fs.readdir(dir)).resolves.toEqual(['secret.txt']);
   });
 });

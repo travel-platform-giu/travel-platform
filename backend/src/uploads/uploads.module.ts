@@ -1,4 +1,9 @@
 import { Global, Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+import {
+  UploadedFile,
+  UploadedFileSchema,
+} from './schemas/uploaded-file.schema';
 import { UploadsController } from './uploads.controller';
 import { UploadsService } from './uploads.service';
 
@@ -7,6 +12,11 @@ import { UploadsService } from './uploads.service';
 // @UploadedFiles(), then UploadsService.save(files) (see the controller).
 @Global()
 @Module({
+  imports: [
+    MongooseModule.forFeature([
+      { name: UploadedFile.name, schema: UploadedFileSchema },
+    ]),
+  ],
   controllers: [UploadsController],
   providers: [UploadsService],
   exports: [UploadsService],

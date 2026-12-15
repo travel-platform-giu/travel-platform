@@ -15,7 +15,7 @@ Where this file or the tracker differs from the official sheet, the official she
 - Money (PAY-04): the platform currency is **USD**, in the backend setting `PLATFORM_CURRENCY`. All prices, Stripe PaymentIntents, payments and refunds use it, and Payment and Refund records store it. Store amounts in the smallest unit (cents).
 - Supported currencies (GEN-12, ITN-18): the currencies of the official countries dataset, `SUPPORTED_CURRENCIES` in `common/constants/currencies.ts`. Validate every currency field with `@IsSupportedCurrency()`.
 - Exchange rates (ITN-18): from FXRatesAPI, fetched once per day and cached in the database; the last cached rates are used if the API is down. Show the date of the rate used, and convert to the user's preferred currency.
-- Uploads (GEN-08): JPG or PNG, 5 MB maximum, up to 5 images per post, activity or hotel, 1 logo per airline. Images are stored on the server and served by URL. Use the shared upload utility.
+- Uploads (GEN-08): JPG or PNG, 5 MB maximum, up to 5 images per post, activity or hotel, 1 logo per airline. Images are stored on the server, with a copy in the database so any server can show them, and served by URL. Use the shared upload utility.
 - Backend validation and authorization always apply (GEN-13). Passwords are salted hashes.
 
 ## Auth and users
