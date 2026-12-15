@@ -239,6 +239,7 @@ describe('access control', () => {
         body: () => ({ refundAmount: 0 }),
       },
       { route: 'GET /api/flight-bookings/:id/e-ticket' },
+      { route: 'GET /api/flight-bookings/:id/change-flight' },
       { route: 'GET /api/flight-bookings/:id/seats' },
       {
         route: 'PATCH /api/flight-bookings/:id/seat',

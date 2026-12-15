@@ -23,6 +23,7 @@ export function mainNav(role: Role | null): NavLink[] {
         { href: "/moderator/hotel", label: "My hotel" },
         { href: "/moderator/hotel/rooms", label: "Rooms" },
         { href: "/moderator/hotel/bookings", label: "Bookings" },
+        { href: "/moderator/hotel/reviews", label: "Reviews" },
       ];
     default:
       return [
@@ -38,6 +39,7 @@ export function mainNav(role: Role | null): NavLink[] {
 export const ACCOUNT_LINKS: NavLink[] = [
   { href: "/bookings", label: "My bookings" },
   { href: "/my/itineraries", label: "My trips" },
+  { href: "/my/saved", label: "Saved" },
   { href: "/my/posts", label: "My stories" },
   { href: "/notifications", label: "Notifications" },
   { href: "/account", label: "Profile" },

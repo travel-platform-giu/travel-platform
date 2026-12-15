@@ -35,7 +35,7 @@ import {
 } from "@/lib/stripe";
 
 type Policies = Schema<"BookingPoliciesDto">;
-type BookingType = "flight" | "hotel";
+type BookingType = "flight" | "hotel" | "flight-change";
 
 function messageOf(err: unknown): string {
   // loadStripe() throws a plain Error whose message is meant for the user.
@@ -61,6 +61,8 @@ function useCountdown(until: string | null): string | null {
  * 2. Stripe's Payment Element for the card (test mode: 4242 4242 4242 4242),
  * 3. after Stripe accepts, wait for the backend to confirm the booking (the
  *    webhook) and reload the page. All within the 10-minute hold.
+ * A flight change's fare difference (FLT-27, type "flight-change") skips
+ * step 1: the policies were accepted with the booking.
  */
 export function PayPanel({
   type,
@@ -69,21 +71,34 @@ export function PayPanel({
   expiresAt,
   policies,
   statusPath,
+  isSettled = (body) =>
+    !!body &&
+    typeof body === "object" &&
+    "status" in body &&
+    body.status !== "PendingPayment",
   again,
+  onReleased,
 }: {
   type: BookingType;
   bookingId: string;
   total: number;
   expiresAt: string;
   policies: Policies | null;
-  /** GET path that returns the booking with its status, polled after paying. */
+  /** GET path polled after paying, until isSettled says the webhook ran. */
   statusPath: string;
+  /** Default: the body is a booking that left PendingPayment. */
+  isSettled?: (body: unknown) => boolean;
   /** Where to book again once the hold has ended (F32). */
   again: { href: string; label: string };
+  /** Called after the hold was given up, e.g. to close a change (FLT-27). */
+  onReleased?: () => void;
 }) {
   const router = useRouter();
   const left = useCountdown(expiresAt);
-  const [accepted, setAccepted] = useState(policies?.accepted ?? false);
+  const change = type === "flight-change";
+  const [accepted, setAccepted] = useState(
+    change || (policies?.accepted ?? false),
+  );
   const [ticked, setTicked] = useState(false);
   const [nudge, setNudge] = useState(false);
   const [step, setStep] = useState<
@@ -190,8 +205,8 @@ export function PayPanel({
     for (let i = 0; i < 20; i++) {
       await new Promise((r) => setTimeout(r, 1500));
       const res = await fetch(statusPath).catch(() => null);
-      const booking = res?.ok ? await res.json() : null;
-      if (booking && booking.status !== "PendingPayment") {
+      const body: unknown = res?.ok ? await res.json() : null;
+      if (isSettled(body)) {
         router.refresh();
         return;
       }
@@ -209,11 +224,16 @@ export function PayPanel({
       );
       toast.success(
         done.status === "Confirmed"
-          ? "Your payment had already gone through: the booking is confirmed"
-          : type === "flight"
-            ? "Hold released; the seats are back on sale"
-            : "Hold released; the rooms are back on sale",
+          ? change
+            ? "Your payment had already gone through: the change is made"
+            : "Your payment had already gone through: the booking is confirmed"
+          : change
+            ? "Change dropped; your booking keeps its flights"
+            : type === "flight"
+              ? "Hold released; the seats are back on sale"
+              : "Hold released; the rooms are back on sale",
       );
+      onReleased?.();
       router.refresh();
     } catch (err) {
       toast.error(errorMessage(err));
@@ -226,7 +246,11 @@ export function PayPanel({
         <TimerReset />
         <AlertTitle>The 10-minute hold has ended</AlertTitle>
         <AlertDescription>
-          {type === "flight" ? "The seats were" : "The rooms were"} released.{" "}
+          {change
+            ? "The new seats were released and your booking keeps its flights."
+            : type === "flight"
+              ? "The seats were released."
+              : "The rooms were released."}{" "}
           <Link
             href={again.href}
             className="font-semibold underline underline-offset-4"
@@ -242,7 +266,9 @@ export function PayPanel({
     <Card id="pay" className="scroll-mt-40 border-2 border-accent">
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center justify-between gap-2">
-          <span>Complete your payment</span>
+          <span>
+            {change ? "Pay the fare difference" : "Complete your payment"}
+          </span>
           <span
             suppressHydrationWarning
             className="rounded-full bg-warning px-3 py-1 font-mono text-sm font-bold text-warning-foreground tabular-nums"
@@ -251,7 +277,9 @@ export function PayPanel({
           </span>
         </CardTitle>
         <CardDescription>
-          Total {money(total)}. Your booking is held until the timer ends.
+          {change
+            ? `${money(total)} more than you paid. The new seats are held until the timer ends; your booking keeps its flights until you pay.`
+            : `Total ${money(total)}. Your booking is held until the timer ends.`}
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-5">
@@ -265,9 +293,10 @@ export function PayPanel({
           <Alert>
             <AlertTitle>Payment received</AlertTitle>
             <AlertDescription>
-              Stripe accepted your card. Confirming the booking is taking longer
-              than usual; refresh this page in a minute. You will not be charged
-              twice.
+              Stripe accepted your card.{" "}
+              {change ? "Making the change" : "Confirming the booking"} is
+              taking longer than usual; refresh this page in a minute. You will
+              not be charged twice.
             </AlertDescription>
           </Alert>
         )}
@@ -339,7 +368,9 @@ export function PayPanel({
                 <CreditCard />
               )}
               {step === "confirming"
-                ? "Confirming your booking…"
+                ? change
+                  ? "Making your change…"
+                  : "Confirming your booking…"
                 : `Pay ${money(total)}`}
             </Button>
             <p className="text-xs text-muted-foreground">
@@ -356,17 +387,23 @@ export function PayPanel({
             <span>Changed your mind?</span>
             <ConfirmDialog
               title={
-                type === "flight"
-                  ? "Release the held seats?"
-                  : "Release the held rooms?"
+                change
+                  ? "Keep your current flights?"
+                  : type === "flight"
+                    ? "Release the held seats?"
+                    : "Release the held rooms?"
               }
-              description="They go back on sale now and this booking ends. Nothing is charged. To travel, you will need to book again."
-              confirmLabel="Release the hold"
-              cancelLabel="Keep my hold"
+              description={
+                change
+                  ? "The new seats go back on sale and your booking stays exactly as it is. Nothing is charged."
+                  : "They go back on sale now and this booking ends. Nothing is charged. To travel, you will need to book again."
+              }
+              confirmLabel={change ? "Drop the change" : "Release the hold"}
+              cancelLabel={change ? "Go back to paying" : "Keep my hold"}
               onConfirm={release}
             >
               <Button variant="ghost" size="sm">
-                <Undo2 /> Release the hold
+                <Undo2 /> {change ? "Drop the change" : "Release the hold"}
               </Button>
             </ConfirmDialog>
           </div>

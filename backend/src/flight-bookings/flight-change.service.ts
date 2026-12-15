@@ -7,6 +7,7 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { isValidObjectId, Model, Types } from 'mongoose';
+import { Airline } from '../airlines/schemas/airline.schema';
 import { BookingStatus } from '../common/enums/booking-status.enum';
 import { assertOwner } from '../common/helpers/ownership';
 import { AuthUser } from '../common/types/auth-user.type';
@@ -15,6 +16,7 @@ import { Airport } from '../reference/schemas/reference.schemas';
 import { NotificationType } from '../notifications/schemas/notification.schema';
 import { NotificationsService } from '../notifications/notifications.service';
 import {
+  BookingPolicies,
   PayableBooking,
   PaymentBookingType,
   PaymentHandler,
@@ -95,7 +97,26 @@ export class FlightChangeService implements PaymentHandler {
     private readonly payments: PaymentsService,
     private readonly notifications: NotificationsService,
     @InjectModel(Airport.name) private readonly airports: Model<Airport>,
+    @InjectModel(Airline.name) private readonly airlines: Model<Airline>,
   ) {}
+
+  // GET /flight-bookings/:id/change-flight: the change of my booking that is
+  // still waiting for its payment, or null, so the booking page can show
+  // the payment again after a reload. Another user's booking: 404.
+  async pending(user: AuthUser, id: string, now: Date = new Date()) {
+    const booking = isValidObjectId(id)
+      ? await this.bookings.findById(id).lean<LeanBooking>()
+      : null;
+    assertOwner(booking?.userId, user, BOOKING_NOT_FOUND);
+    const c = await this.changes
+      .findOne({
+        bookingId: booking!._id,
+        status: BookingStatus.PENDING_PAYMENT,
+      })
+      .lean<LeanFlightChange>();
+    const live = c?.expiresAt && c.expiresAt.getTime() > now.getTime();
+    return { pending: live ? this.view(c, booking!, null) : null };
+  }
 
   // PATCH /flight-bookings/:id/change-flight
   async request(
@@ -292,6 +313,48 @@ export class FlightChangeService implements PaymentHandler {
       description: `Flight change to ${trip}`,
       parentBookingId: String(c.bookingId),
     };
+  }
+
+  // PAY-02 for a change: the traveller accepted the airline's policies when
+  // paying for the booking, so these are the outbound airline's, accepted
+  // when the change was made. Payments uses them for the owner and status
+  // checks, e.g. to release a change the traveller gives up (F35).
+  async getPolicies(changeId: string): Promise<BookingPolicies | null> {
+    const c = isValidObjectId(changeId)
+      ? await this.changes.findById(changeId).lean<LeanFlightChange>()
+      : null;
+    if (!c) return null;
+    const outbound = c.segments[0];
+    const airline = await this.airlines
+      .findById(outbound.airlineId, { name: 1, cancellationTiers: 1 })
+      .lean<Pick<Airline, 'name' | 'cancellationTiers'>>();
+    return {
+      bookingId: String(c._id),
+      userId: String(c.userId),
+      status: c.status,
+      expiresAt: c.expiresAt ?? null,
+      policiesAcceptedAt: c.createdAt ?? null,
+      provider: {
+        id: String(outbound.airlineId),
+        name: airline?.name ?? outbound.flightNumber,
+      },
+      cancellationTiers: [...(airline?.cancellationTiers ?? [])]
+        .map(({ daysBefore, refundPercent }) => ({ daysBefore, refundPercent }))
+        .sort((x, y) => y.daysBefore - x.daysBefore),
+    };
+  }
+
+  // Already accepted (see getPolicies): true while the change can be paid.
+  async acceptPolicies(changeId: string, at: Date): Promise<boolean> {
+    const c = isValidObjectId(changeId)
+      ? await this.changes.findById(changeId).lean<LeanFlightChange>()
+      : null;
+    return (
+      !!c &&
+      c.status === BookingStatus.PENDING_PAYMENT &&
+      !!c.expiresAt &&
+      c.expiresAt.getTime() > at.getTime()
+    );
   }
 
   // Stripe confirmed the difference: apply the change. Safe to call twice.

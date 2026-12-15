@@ -71,6 +71,9 @@ const NOT_LISTS: Record<string, { reason: string; openPr?: number }> = {
     reason: "one booking's refund preview",
     openPr: 216,
   },
+  'GET /flight-bookings/:id/change-flight': {
+    reason: "one booking's change waiting for payment, or null",
+  },
   'GET /flight-bookings/:id/e-ticket': { reason: FILE },
   'GET /flight-bookings/:id/seats': {
     reason: "one flight's seat map, drawn as a plane, not a list",

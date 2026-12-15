@@ -3,6 +3,7 @@ import { Types } from 'mongoose';
 import { BookingStatus } from '../common/enums/booking-status.enum';
 import { Role } from '../common/enums/role.enum';
 import { PaymentBookingType } from '../payments/payment-handler';
+import { NotFoundException } from '@nestjs/common';
 import { FLIGHT_FULL, FlightChangeService } from './flight-change.service';
 
 const userId = new Types.ObjectId();
@@ -61,7 +62,15 @@ function setup(newPrice: number, opts: { full?: boolean; to?: string } = {}) {
     }),
   };
   const changesModel: any = {
-    findOne: jest.fn(() => q(null)),
+    findOne: jest.fn((f: any) =>
+      q(
+        changes.find(
+          (c) =>
+            String(c.bookingId) === String(f.bookingId) &&
+            c.status === f.status,
+        ) ?? null,
+      ),
+    ),
     create: jest.fn(async (d: any) => {
       const doc = {
         _id: new Types.ObjectId(),
@@ -138,6 +147,17 @@ function setup(newPrice: number, opts: { full?: boolean; to?: string } = {}) {
       lean: async () => ({ timeZone: 'Africa/Cairo' }),
     })),
   };
+  const airlines: any = {
+    findById: jest.fn(() => ({
+      lean: async () => ({
+        name: 'TEST Air',
+        cancellationTiers: [
+          { daysBefore: 1, refundPercent: 20 },
+          { daysBefore: 7, refundPercent: 80 },
+        ],
+      }),
+    })),
+  };
   const service = new FlightChangeService(
     bookingsModel,
     changesModel,
@@ -148,6 +168,7 @@ function setup(newPrice: number, opts: { full?: boolean; to?: string } = {}) {
     payments,
     notifications,
     airports,
+    airlines,
   );
   return {
     service,
@@ -267,5 +288,54 @@ describe('FLT-27: change a confirmed flight booking', () => {
       ConflictException,
     );
     expect(t.booking.totalAmount).toBe(50000);
+  });
+
+  it('reads back the change waiting for payment, only for its owner and only while held', async () => {
+    const t = setup(65000);
+    const id = String(t.booking._id);
+    expect(await t.service.pending(user, id, NOW)).toEqual({ pending: null });
+
+    const res: any = await t.service.request(user, id, dto, NOW);
+    const back: any = await t.service.pending(user, id, NOW);
+    expect(back.pending).toMatchObject({
+      changeId: res.changeId,
+      status: BookingStatus.PENDING_PAYMENT,
+      amountDue: 15000,
+    });
+
+    const other: any = { id: String(new Types.ObjectId()), role: Role.USER };
+    await expect(t.service.pending(other, id, NOW)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    // The hold ended: nothing to pay any more.
+    const later = new Date(NOW.getTime() + 11 * 60_000);
+    expect(await t.service.pending(user, id, later)).toEqual({ pending: null });
+  });
+
+  it("gives Payments the change's owner and policies, so it can be released", async () => {
+    const t = setup(65000);
+    const res: any = await t.service.request(
+      user,
+      String(t.booking._id),
+      dto,
+      NOW,
+    );
+    const policies = await t.service.getPolicies(res.changeId);
+    expect(policies).toMatchObject({
+      bookingId: res.changeId,
+      userId: String(userId),
+      status: BookingStatus.PENDING_PAYMENT,
+      provider: { name: 'TEST Air' },
+    });
+    // Accepted with the booking, so the card form opens at once.
+    expect(policies!.policiesAcceptedAt).not.toBeNull();
+    expect(policies!.cancellationTiers.map((x) => x.daysBefore)).toEqual([
+      7, 1,
+    ]);
+    expect(await t.service.acceptPolicies(res.changeId, NOW)).toBe(true);
+
+    await t.service.expire(res.changeId);
+    expect(await t.service.acceptPolicies(res.changeId, NOW)).toBe(false);
+    expect(await t.service.getPolicies('nope')).toBeNull();
   });
 });

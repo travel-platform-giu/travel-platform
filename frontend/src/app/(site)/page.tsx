@@ -7,7 +7,14 @@ import { PlannerDemo } from "@/components/home/planner-demo";
 import { StayCard } from "@/components/home/stay-card";
 import { PostCard } from "@/components/blog/post-card";
 import { TripCard } from "@/components/itineraries/trip-card";
-import { FadeIn, Stagger, StaggerItem } from "@/components/motion";
+import {
+  FadeIn,
+  FlyBy,
+  HeadArc,
+  LiveryRule,
+  Stagger,
+  StaggerItem,
+} from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { publicApi } from "@/lib/api/server";
 import type { Schema } from "@/lib/api/types";
@@ -139,6 +146,53 @@ function LiveryStripes() {
   );
 }
 
+/**
+ * A homepage section head: the headline, with the way to see the whole list
+ * as an outlined pill beside it (under it on phones), so the link is not
+ * left on its own below the cards. `onChrome` remaps the pill to read on a
+ * teal band. `arc` flies a dashed flight arc from the headline to the pill
+ * (`HeadArc`, from 640px).
+ */
+function SectionHead({
+  id,
+  title,
+  href,
+  more,
+  onChrome = false,
+  arc = false,
+}: {
+  id: string;
+  title: string;
+  href: string;
+  more: string;
+  onChrome?: boolean;
+  arc?: boolean;
+}) {
+  return (
+    <div className="mb-10 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+      <FadeIn inView>
+        <h2 id={id} className="text-headline leading-[1.05] font-bold">
+          {title}
+        </h2>
+      </FadeIn>
+      {arc && <HeadArc className="min-w-24 flex-1 self-center" />}
+      <div className={onChrome ? "chrome-scope" : undefined}>
+        <Button
+          asChild
+          variant="ghost"
+          size="lg"
+          className="group/more rounded-xl font-bold"
+        >
+          <Link href={href}>
+            {more}
+            <ArrowRight className="transition-transform duration-200 ease-out group-focus-visible/more:translate-x-1 [@media(hover:hover)_and_(pointer:fine)]:group-hover/more:translate-x-1" />
+          </Link>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export default async function HomePage() {
   const [trips, stays, stories] = await Promise.all([
     loadSharedTrips(),
@@ -185,7 +239,7 @@ export default async function HomePage() {
 
       <section aria-labelledby="tags-title" className="py-24 lg:py-28">
         <div className="container-page">
-          <div className="mb-8 grid items-end gap-4 lg:grid-cols-[1fr_0.75fr]">
+          <div className="mb-8">
             <FadeIn inView>
               <h2
                 id="tags-title"
@@ -193,12 +247,6 @@ export default async function HomePage() {
               >
                 Pick a city, we&apos;ll pack the rest
               </h2>
-            </FadeIn>
-            <FadeIn inView delay={0.1}>
-              <p className="max-w-md text-lg text-muted-foreground">
-                Eight cities to start, with the local time there right now and
-                whether the sun is up.
-              </p>
             </FadeIn>
           </div>
           <DestinationPostcards />
@@ -216,7 +264,7 @@ export default async function HomePage() {
                 Book it, and it&apos;s already in the plan
               </h2>
             </FadeIn>
-            <Stagger className="mt-8 grid">
+            <Stagger inView className="mt-8 grid">
               {PLAN_POINTS.map((p) => (
                 <StaggerItem
                   key={p.title}
@@ -253,34 +301,21 @@ export default async function HomePage() {
             >
               <PlannerDemo />
             </Link>
-            <p className="mt-3 text-right text-xs font-semibold text-muted-foreground">
-              Illustration with sample trips and prices. Click it to start your
-              own.
-            </p>
           </FadeIn>
         </div>
       </section>
 
       <section aria-labelledby="trips-title" className="py-24 lg:py-28">
         <div className="container-page">
-          <div className="mb-10 grid items-end gap-4 lg:grid-cols-[1fr_0.75fr]">
-            <FadeIn inView>
-              <h2
-                id="trips-title"
-                className="text-headline leading-[1.05] font-bold"
-              >
-                Trips people shared
-              </h2>
-            </FadeIn>
-            <FadeIn inView delay={0.1}>
-              <p className="max-w-md text-lg text-muted-foreground">
-                Open a shared itinerary, copy it to your account and make it
-                yours.
-              </p>
-            </FadeIn>
-          </div>
+          <SectionHead
+            id="trips-title"
+            title="Trips people shared"
+            href="/itineraries"
+            more="See all shared trips"
+            arc
+          />
           {trips.length > 0 && (
-            <Stagger className="grid gap-6 md:grid-cols-3">
+            <Stagger inView className="grid gap-6 md:grid-cols-3">
               {trips.map((trip, i) => (
                 <StaggerItem key={trip._id}>
                   <TripCard
@@ -293,86 +328,53 @@ export default async function HomePage() {
                     initials={initials(trip.author.name)}
                     figure={tripDate(trip.startDate)}
                     tone={i}
+                    cities={trip.cities}
                   />
                 </StaggerItem>
               ))}
             </Stagger>
           )}
-          <Button
-            asChild
-            variant={trips.length ? "ghost" : "outline"}
-            size="lg"
-            className="mt-6 rounded-xl font-bold"
-          >
-            <Link href="/itineraries">
-              See all shared trips <ArrowRight />
-            </Link>
-          </Button>
         </div>
       </section>
 
+      {/* The teal band that breaks up the paper middle of the page. Plain
+          chrome, not chrome-scope: the stay cards inside keep their paper
+          tokens (DESIGN.md, Do's). Only the link in the head is remapped. */}
       <section
         aria-labelledby="stays-title"
-        className="bg-muted py-24 lg:py-28"
+        className="relative bg-chrome pt-24 pb-[calc(6rem+10px)] text-chrome-foreground lg:pt-28 lg:pb-[calc(7rem+10px)]"
       >
         <div className="container-page">
-          <div className="mb-10 grid items-end gap-4 lg:grid-cols-[1fr_0.75fr]">
-            <FadeIn inView>
-              <h2
-                id="stays-title"
-                className="text-headline leading-[1.05] font-bold"
-              >
-                Places to stay
-              </h2>
-            </FadeIn>
-            <FadeIn inView delay={0.1}>
-              <p className="max-w-md text-lg text-muted-foreground">
-                The best-rated hotel in each city, with the cheapest room for
-                two on a night in two weeks.
-              </p>
-            </FadeIn>
-          </div>
+          <SectionHead
+            id="stays-title"
+            title="Places to stay"
+            href="/hotels"
+            more="Search all hotels"
+            onChrome
+          />
           {stays.length > 0 && (
-            <Stagger className="grid gap-6 md:grid-cols-3">
+            <Stagger inView className="grid gap-6 md:grid-cols-3">
               {stays.map(({ hotel, city }) => (
                 <StaggerItem key={hotel.id}>
-                  <StayCard hotel={hotel} city={city} />
+                  <StayCard hotel={hotel} city={city} onChrome />
                 </StaggerItem>
               ))}
             </Stagger>
           )}
-          <Button
-            asChild
-            variant={stays.length ? "ghost" : "outline"}
-            size="lg"
-            className="mt-6 rounded-xl font-bold"
-          >
-            <Link href="/hotels">
-              Search all hotels <ArrowRight />
-            </Link>
-          </Button>
         </div>
+        <LiveryRule className="absolute inset-x-0 bottom-0" />
       </section>
 
       <section aria-labelledby="stories-title" className="py-24 lg:py-28">
         <div className="container-page">
-          <div className="mb-10 grid items-end gap-4 lg:grid-cols-[1fr_0.75fr]">
-            <FadeIn inView>
-              <h2
-                id="stories-title"
-                className="text-headline leading-[1.05] font-bold"
-              >
-                Stories from the road
-              </h2>
-            </FadeIn>
-            <FadeIn inView delay={0.1}>
-              <p className="max-w-md text-lg text-muted-foreground">
-                What travellers saw, ate and would do again, newest first.
-              </p>
-            </FadeIn>
-          </div>
+          <SectionHead
+            id="stories-title"
+            title="Stories from the road"
+            href="/blog"
+            more="Read all stories"
+          />
           {stories.length > 0 && (
-            <Stagger className="grid gap-6 md:grid-cols-3">
+            <Stagger inView className="grid gap-6 md:grid-cols-3">
               {stories.map((post) => (
                 <StaggerItem key={post._id}>
                   <PostCard post={post} />
@@ -380,16 +382,6 @@ export default async function HomePage() {
               ))}
             </Stagger>
           )}
-          <Button
-            asChild
-            variant={stories.length ? "ghost" : "outline"}
-            size="lg"
-            className="mt-6 rounded-xl font-bold"
-          >
-            <Link href="/blog">
-              Read all stories <ArrowRight />
-            </Link>
-          </Button>
         </div>
       </section>
 
@@ -397,6 +389,8 @@ export default async function HomePage() {
         aria-labelledby="close-title"
         className="relative overflow-hidden chrome-scope pt-24 pb-28 text-center"
       >
+        <LiveryRule className="absolute inset-x-0 top-0" />
+        <FlyBy className="top-11" />
         <div
           aria-hidden
           className="mb-10 flex w-max animate-marquee gap-10 font-heading text-[clamp(2.75rem,8vw,5.5rem)] leading-none font-bold tracking-[-0.03em] whitespace-nowrap motion-reduce:animate-none"
@@ -424,10 +418,6 @@ export default async function HomePage() {
             >
               Where to next?
             </h2>
-            <p className="mx-auto mt-4 max-w-md text-lg text-muted-foreground">
-              Start with a flight, a room or an empty plan. Add the rest
-              whenever you like.
-            </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Button asChild size="lg" className="rounded-xl font-bold">
                 <Link href="/flights">

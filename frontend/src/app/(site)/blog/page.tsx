@@ -57,8 +57,8 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
   return (
     <div className="space-y-6">
       <PageHeader
+        band
         title="Travel stories"
-        description="What travellers saw, ate and would do again. Search by place, tag or author."
         actions={
           <Button asChild>
             <Link href="/my/posts">

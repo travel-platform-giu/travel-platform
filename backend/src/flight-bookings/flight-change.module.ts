@@ -1,5 +1,6 @@
 import { Module, OnModuleInit } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { Airline, AirlineSchema } from '../airlines/schemas/airline.schema';
 import { Flight, FlightSchema } from '../flights/schemas/flight.schema';
 import { PaymentBookingType } from '../payments/payment-handler';
 import { PaymentsModule } from '../payments/payments.module';
@@ -21,6 +22,8 @@ import {
     MongooseModule.forFeature([
       { name: FlightChange.name, schema: FlightChangeSchema },
       { name: Flight.name, schema: FlightSchema },
+      // The outbound airline's policies (getPolicies).
+      { name: Airline.name, schema: AirlineSchema },
     ]),
   ],
   controllers: [FlightChangeController],

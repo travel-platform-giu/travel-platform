@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Clock, NotebookPen, Wallet } from "lucide-react";
 
 import { EmptyState } from "@/components/common/empty-state";
+import { SaveButton } from "@/components/favourites/save-button";
 import { CloneButton } from "@/components/itineraries/clone-button";
 import { ReportButton } from "@/components/reports/report-button";
 import { Button } from "@/components/ui/button";
@@ -119,6 +120,8 @@ export default async function ItineraryPage({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <CloneButton itineraryId={trip._id} ownerId={trip.ownerId} />
+            {/* BON-02: keep this trip in my favourites. */}
+            <SaveButton type="itinerary" targetId={trip._id} />
             <ReportButton targetType="itinerary" targetId={trip._id} />
           </div>
         </div>
