@@ -1,4 +1,5 @@
 import { INestApplication } from '@nestjs/common';
+import { getModelToken } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
 import { promises as fs } from 'fs';
 import { tmpdir } from 'os';
@@ -6,6 +7,8 @@ import { join } from 'path';
 import * as request from 'supertest';
 import { configureApp } from '../app.setup';
 import { MAX_IMAGE_BYTES } from './image-file';
+import { UploadedFile } from './schemas/uploaded-file.schema';
+import { fakeFileModel } from '../../test/uploads-fake';
 import { UploadsModule } from './uploads.module';
 import { UploadsService } from './uploads.service';
 
@@ -25,7 +28,10 @@ describe('UploadsController (GEN-08)', () => {
     dir = await fs.mkdtemp(join(tmpdir(), 'uploads-http-'));
     const moduleRef = await Test.createTestingModule({
       imports: [UploadsModule],
-    }).compile();
+    })
+      .overrideProvider(getModelToken(UploadedFile.name))
+      .useValue(fakeFileModel())
+      .compile();
     moduleRef.get(UploadsService).dir = dir;
     app = moduleRef.createNestApplication({ logger: false });
     configureApp(app);

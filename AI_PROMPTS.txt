@@ -2055,3 +2055,14 @@ Prompt:
 How the output was used:
 Claude found that the "PDF" button on My trip was a plain link to /api/itineraries/:id/pdf, so once the 15-minute access token had expired the browser saved the 401 error instead of the PDF (the e-ticket button already avoided this). It changed the button in frontend/src/components/itineraries/trip-actions.tsx to fetch the PDF through the API client, which renews the login first, and save it under the name the backend sends (itinerary-<title>.pdf), with a spinner while it loads and an error toast if it fails. Checked in the browser with a TEST traveller and a TEST trip on the shared database (deleted after), the backend run with a 20-second token: the first request got 401, the client renewed the login, and the retry saved a real PDF; the same request without renewal returned the 401 JSON. Frontend type check, eslint, prettier and the impeccable detector clean. Tracker ITN-28 test evidence updated.
 ================================================
+================================================
+Date: 2026-12-15
+Student: Mohamad Amr Khallaf
+Tool: Claude Code
+Related Requirement: GEN-08
+Prompt:
+"fix and change the default to main in vercel and also i want u to control and check on everything"
+(to the finding that uploaded photos do not show on the deployed site)
+How the output was used:
+After the app was deployed (frontend on Vercel, backend on Render), Claude found that photos answered 404 online: uploads were only files on the disk of the machine that received them, and a free hosted server starts with an empty disk. It changed UploadsService (backend/src/uploads) to keep a copy of every image in a new collection, uploaded_files, and to restore a missing file from it the first time it is requested; removing an image removes both. Routes, URLs, limits and the frontend are unchanged. A unit test showed that two requests restoring the same image at once clashed on Windows, so they now share one restore. New unit tests and one e2e test (the image is still served after the uploads folder is deleted). Conventions and tracker GEN-08 test evidence updated.
+================================================
