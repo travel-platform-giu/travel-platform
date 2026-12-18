@@ -99,7 +99,7 @@ function readCsv(dir: string, name: string) {
   return parseCsv(readFileSync(join(dir, name), 'utf8'));
 }
 
-// Records the evaluation Seed List needs that the official datasets lack
+// Extra destinations beyond the official datasets
 // (seed-data/additions/README.md). Same columns; a missing file adds nothing.
 export const ADDITIONS_DIR = 'additions';
 

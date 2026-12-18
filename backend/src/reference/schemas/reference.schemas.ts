@@ -2,7 +2,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 
 // The provided datasets use text identifiers (cairo, EG, CAI, att-1).
-// We keep them as the _id so every team and the final evaluation match.
+// We keep them as the _id so ids stay readable and stable across databases.
 
 @Schema({ collection: 'countries' })
 export class Country {

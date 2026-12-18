@@ -18,7 +18,7 @@ describe('reference seed data (GEN-12)', () => {
     expect(official.cities.map((c) => c._id)).not.toContain('luxor');
   });
 
-  it('adds Luxor and LXR for the evaluation Seed List after the official rows', () => {
+  it('adds Luxor and LXR after the official rows', () => {
     expect(data.cities).toHaveLength(9);
     expect(data.airports).toHaveLength(9);
     expect(data.cities.slice(0, 8)).toEqual(official.cities);
