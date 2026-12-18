@@ -81,7 +81,7 @@ export const DESTINATIONS: Destination[] = [
 ];
 
 // Places in the reference data that are not homepage destinations (no
-// postcard, no landmark art): Luxor is added for the evaluation Seed List
+// postcard, no landmark art): Luxor is an extra destination
 // (backend/seed-data/additions). Only for looking up codes and time zones.
 const OTHER_PLACES: Destination[] = [
   {

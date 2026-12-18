@@ -2066,3 +2066,14 @@ Prompt:
 How the output was used:
 After the app was deployed (frontend on Vercel, backend on Render), Claude found that photos answered 404 online: uploads were only files on the disk of the machine that received them, and a free hosted server starts with an empty disk. It changed UploadsService (backend/src/uploads) to keep a copy of every image in a new collection, uploaded_files, and to restore a missing file from it the first time it is requested; removing an image removes both. Routes, URLs, limits and the frontend are unchanged. A unit test showed that two requests restoring the same image at once clashed on Windows, so they now share one restore. New unit tests and one e2e test (the image is still served after the uploads folder is deleted). Conventions and tracker GEN-08 test evidence updated.
 ================================================
+================================================
+Date: 2026-12-18
+Student: Mohamad Amr Khallaf
+Tool: Claude Code
+Related Requirement: GEN-12
+Prompt:
+"i want u to clean the evauation seed and clean everything to be clean data with one shared databse like clean project"
+"i dont want anything related to th eevaluation in my project as i want to be a professional project maybe i can publish it after"
+How the output was used:
+The final evaluation is over, so Claude removed the evaluation tooling: backend/src/seed/evaluation (seed, reset, slot, check and start scripts), the evaluation/ runbook and test-file generator, the six eval:* npm scripts and the evaluation/output ignore rule. Comments and env examples that mentioned the evaluation were reworded to describe what the code does; Luxor and LXR stay as an ordinary extra destination in backend/seed-data/additions. The project now seeds with seed:reference, seed:admin and seed:demo only, on the one shared database. Build, all unit tests and eslint clean.
+================================================
